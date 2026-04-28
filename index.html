@@ -2,26 +2,50 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes, viewport-fit=cover">
     <title>Elite OS | Global Sync</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         :root { 
             --primary: #007bff; --accent: #00d4ff; --bg: #010103; 
-            --glass: rgba(255, 255, 255, 0.1); --text: #fff;
-            --neon: 0 0 20px rgba(0, 123, 255, 0.6);
+            --glass: rgba(255, 255, 255, 0.05); --text: #fff;
+            --neon: 0 0 20px rgba(0, 123, 255, 0.4);
+            --theme-name: "ORIGINAL";
         }
-        [data-theme="matrix"] { --primary: #00ff41; --accent: #008f11; --bg: #000; --neon: 0 0 20px rgba(0, 255, 65, 0.6); }
-        [data-theme="cyber"] { --primary: #ff007f; --accent: #00f2ff; --bg: #0d001a; --neon: 0 0 20px rgba(255, 0, 127, 0.6); }
+        [data-theme="matrix"] { --primary: #00ff41; --accent: #008f11; --bg: #000; --neon: 0 0 20px rgba(0, 255, 65, 0.4); --theme-name: "MATRIX PROTOCOL"; }
+        [data-theme="cyber"] { --primary: #ff007f; --accent: #00f2ff; --bg: #0d001a; --neon: 0 0 20px rgba(255, 0, 127, 0.4); --theme-name: "CYBERPUNK"; }
+        [data-theme="gold"] { --primary: #ffcc00; --accent: #ffa500; --bg: #0a0800; --neon: 0 0 20px rgba(255, 204, 0, 0.4); --theme-name: "ELITE GOLD"; }
+        [data-theme="amethyst"] { --primary: #9d00ff; --accent: #ff00e5; --bg: #05000a; --neon: 0 0 20px rgba(157, 0, 255, 0.4); --theme-name: "AMETHYST VIBE"; }
+        
+        /* NOVOS TEMAS ADICIONADOS */
+        [data-theme="blood"] { --primary: #ff0000; --accent: #ff4d4d; --bg: #0a0000; --neon: 0 0 20px rgba(255, 0, 0, 0.4); --theme-name: "RED PROTOCOL"; }
+        [data-theme="ghost"] { --primary: #ffffff; --accent: #cccccc; --bg: #1a1a1a; --neon: 0 0 20px rgba(255, 255, 255, 0.4); --theme-name: "GHOST WHITE"; }
 
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-        body, html { height: 100%; width: 100%; background: var(--bg); color: var(--text); overflow: hidden; position: fixed; }
+        body, html { height: 100%; width: 100%; background: var(--bg); color: var(--text); overflow: hidden; position: fixed; transition: background 0.5s ease; }
 
-        #bg-custom { position: fixed; inset: 0; z-index: -1; object-fit: cover; width: 100%; height: 100%; opacity: 0.5; pointer-events: none; }
+        #bg-custom { position: fixed; inset: 0; z-index: -1; object-fit: cover; width: 100%; height: 100%; opacity: 0.3; pointer-events: none; }
         #starCanvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 
-        #fs-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 50000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(15px); }
-        #fs-img { max-width: 90%; max-height: 85%; border-radius: 10px; box-shadow: var(--neon); }
+        #toast { 
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%); 
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(15px); color: white; padding: 12px 25px; 
+            border-radius: 50px; font-weight: bold; z-index: 100000; 
+            box-shadow: var(--neon); transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,0.2);
+        }
+        #toast.show { top: 30px; }
+
+        #fs-overlay { 
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 50000; 
+            display: none; flex-direction: column; align-items: center; justify-content: center; 
+            backdrop-filter: blur(20px); touch-action: none; overflow: hidden;
+        }
+        #fs-img-container { position: relative; transition: transform 0.1s ease-out; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+        #fs-img { max-width: 90%; max-height: 80%; object-fit: contain; border-radius: 8px; box-shadow: var(--neon); cursor: zoom-in; }
+        
+        .fs-controls { position: absolute; bottom: 50px; z-index: 50001; display: flex; gap: 10px; }
+        .fs-btn-close { background: var(--primary); color: #000; padding: 15px 40px; border-radius: 30px; border: none; font-weight: bold; cursor: pointer; box-shadow: var(--neon); }
 
         .screen { position: absolute; inset: 0; padding: 20px; padding-bottom: 180px; transition: 0.4s ease; visibility: hidden; opacity: 0; z-index: 10; transform: scale(0.95); }
         .screen-active { visibility: visible; opacity: 1; z-index: 20; transform: scale(1); }
@@ -30,74 +54,87 @@
         .msg-row { display: flex; gap: 12px; margin: 12px 0; align-items: flex-end; max-width: 85%; animation: msgIn 0.3s ease; }
         @keyframes msgIn { from { opacity: 0; transform: translateY(10px); } }
         .row-me { align-self: flex-end; flex-direction: row-reverse; }
-        .chat-avatar { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--primary); object-fit: cover; flex-shrink: 0; background: #222; }
-        .msg-content { padding: 12px 16px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); word-break: break-word; }
-        .row-me .msg-content { background: var(--primary); box-shadow: var(--neon); border: none; }
-        .msg-time { font-size: 10px; opacity: 0.7; margin-top: 5px; text-align: right; font-weight: bold; }
+        .chat-avatar { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--primary); object-fit: cover; flex-shrink: 0; background: #000; }
+        
+        .msg-content { padding: 12px 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); word-break: break-word; }
+        .row-me .msg-content { background: rgba(var(--primary-rgb, 0, 123, 255), 0.25); border: 1px solid var(--primary); box-shadow: var(--neon); }
+        .msg-time { font-size: 9px; opacity: 0.5; margin-top: 5px; text-align: right; }
 
-        .rank-card { background: var(--glass); padding: 20px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.1); margin: 20px 0; }
-        .xp-bar { height: 12px; background: rgba(0,0,0,0.5); border-radius: 20px; overflow: hidden; margin-top: 10px; }
-        .xp-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); width: 0%; transition: 1s ease; }
+        .rank-card { background: rgba(255,255,255,0.03); padding: 20px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.1); margin: 20px 0; backdrop-filter: blur(10px); }
+        .xp-bar { height: 8px; background: rgba(0,0,0,0.3); border-radius: 20px; overflow: hidden; margin-top: 10px; }
+        .xp-fill { height: 100%; background: var(--primary); width: 0%; transition: 1s ease; box-shadow: var(--neon); }
 
-        .input-area { position: fixed; bottom: 95px; left: 15px; right: 15px; display: flex; gap: 10px; align-items: center; background: rgba(10,10,15,0.95); padding: 12px 18px; border-radius: 40px; z-index: 100; border: 1px solid rgba(255,255,255,0.2); }
+        .input-area { position: fixed; bottom: 100px; left: 15px; right: 15px; display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,0.05); backdrop-filter: blur(20px); padding: 10px 18px; border-radius: 40px; z-index: 100; border: 1px solid rgba(255,255,255,0.15); }
         #msgInput { flex: 1; background: none; border: none; color: white; outline: none; font-size: 16px; }
 
-        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 85px; background: rgba(0,0,0,0.9); display: flex; justify-content: space-around; align-items: center; z-index: 1000; border-top: 1px solid rgba(255,255,255,0.1); }
-        .nav-btn { font-size: 26px; opacity: 0.3; cursor: pointer; }
-        .nav-btn.active { opacity: 1; color: var(--primary); }
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 85px; background: rgba(0,0,0,0.2); backdrop-filter: blur(25px); display: flex; justify-content: space-around; align-items: center; z-index: 1000; border-top: 1px solid rgba(255,255,255,0.1); }
+        .nav-btn { font-size: 24px; opacity: 0.4; cursor: pointer; transition: 0.3s; }
+        .nav-btn.active { opacity: 1; color: var(--primary); text-shadow: var(--neon); }
     </style>
 </head>
 <body>
 
+<div id="toast">✨ <span id="theme-label">Aguardando...</span></div>
+
 <img id="bg-custom" src="">
 <canvas id="starCanvas"></canvas>
 
-<div id="fs-overlay" onclick="this.style.display='none'"><img id="fs-img" src=""></div>
+<div id="fs-overlay">
+    <div id="fs-img-container">
+        <img id="fs-img" src="">
+    </div>
+    <div class="fs-controls">
+        <button class="fs-btn-close" onclick="closeFS()">FECHAR</button>
+    </div>
+</div>
 
 <div class="app-container">
     <div id="home-screen" class="screen screen-active">
-        <h1 style="font-size: 45px; font-weight: 900;">Elite OS</h1>
-        <div onclick="navigateTo('chat-screen')" style="margin-top:40px; background:linear-gradient(135deg, var(--primary), var(--accent)); padding:60px 20px; border-radius:30px; text-align: center; box-shadow: var(--neon); cursor:pointer;">
-            <h2>INICIAR CHAT</h2>
+        <h1 style="font-size: 40px; font-weight: 900; letter-spacing: -1px; margin-bottom: 5px;">Elite OS</h1>
+        <p style="opacity: 0.4; font-size: 12px; margin-bottom: 40px;">GLOBAL SYNC SYSTEM</p>
+        
+        <div onclick="navigateTo('chat-screen')" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 50px 20px; border-radius:30px; text-align: center; backdrop-filter: blur(10px); cursor:pointer;">
+            <h2 style="letter-spacing: 2px; font-size: 18px; color: var(--primary);">CONECTAR AO CHAT</h2>
         </div>
-        <button onclick="changeTheme()" style="margin-top:20px; width:100%; padding:20px; background:var(--glass); border-radius:20px; color:white; border:none; font-weight:bold; cursor:pointer;">🎨 ALTERAR TEMA</button>
+
+        <button onclick="changeTheme()" style="margin-top:20px; width:100%; padding:18px; background:rgba(255,255,255,0.05); border-radius:20px; color:white; border:1px solid rgba(255,255,255,0.1); font-weight:bold; backdrop-filter: blur(10px);">MUDAR TEMA</button>
     </div>
 
     <div id="profile-screen" class="screen">
-        <h1>Perfil do Agente</h1>
+        <h1 style="font-size: 24px;">Configurações</h1>
         <center>
-            <div style="position: relative; width: 130px; height: 130px; margin: 30px;">
-                <img id="profImg" src="https://via.placeholder.com/150" style="width:100%; height:100%; border-radius:50%; border:4px solid var(--primary); object-fit:cover;">
-                <label for="pfpInput" style="position:absolute; bottom:5px; right:5px; background:var(--primary); padding:12px; border-radius:50%; cursor:pointer;">📷</label>
+            <div style="position: relative; width: 110px; height: 110px; margin: 30px;">
+                <img id="profImg" src="https://via.placeholder.com/150" style="width:100%; height:100%; border-radius:50%; border:2px solid var(--primary); object-fit:cover; box-shadow: var(--neon);">
+                <label for="pfpInput" style="position:absolute; bottom:0; right:0; background:var(--primary); padding:10px; border-radius:50%; font-size: 14px; cursor:pointer;">📷</label>
                 <input type="file" id="pfpInput" hidden accept="image/*">
             </div>
 
             <div class="rank-card">
-                <div style="display:flex; justify-content:space-between; font-weight:bold;">
-                    <span id="rank-name">RECRUTA</span>
-                    <span id="xp-val">0/100 XP</span>
+                <div style="display:flex; justify-content:space-between; font-size: 13px; font-weight:bold;">
+                    <span id="rank-name">INICIANTE</span>
+                    <span id="xp-val">0 XP</span>
                 </div>
                 <div class="xp-bar"><div id="xp-fill" class="xp-fill"></div></div>
             </div>
 
-            <input type="text" id="nameInput" placeholder="Seu Codinome" style="width:100%; padding:18px; background:var(--glass); border-radius:15px; color:white; border:none; margin-bottom:12px; outline:none;">
-            <button onclick="saveProfile()" style="width:100%; padding:18px; background:var(--primary); border-radius:15px; color:white; font-weight:bold; border:none; cursor:pointer;">SALVAR PERFIL</button>
-            <button onclick="document.getElementById('bgInput').click()" style="width:100%; padding:18px; background:var(--glass); border-radius:15px; color:white; border:1px solid var(--primary); margin-top:10px; cursor:pointer;">🖼️ MUDAR FUNDO</button>
+            <input type="text" id="nameInput" placeholder="Codinome" style="width:100%; padding:16px; background:rgba(255,255,255,0.05); border-radius:15px; color:white; border:1px solid rgba(255,255,255,0.1); margin-bottom:10px; outline:none;">
+            <button onclick="saveProfile()" style="width:100%; padding:16px; background:var(--primary); border-radius:15px; color:white; font-weight:bold; border:none; margin-bottom:10px;">SALVAR PERFIL</button>
+            <button onclick="document.getElementById('bgInput').click()" style="width:100%; padding:16px; background:rgba(255,255,255,0.03); border-radius:15px; color:white; border:1px solid rgba(255,255,255,0.2);">ALTERAR FUNDO</button>
             <input type="file" id="bgInput" hidden accept="image/*">
         </center>
     </div>
 
     <div id="chat-screen" class="screen" style="display:flex; flex-direction:column;">
-        <div style="padding-bottom:15px; border-bottom:1px solid var(--glass); display:flex; gap:15px; align-items:center;">
-            <button onclick="navigateTo('home-screen')" style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">←</button>
-            <strong>NETWORK GLOBAL</strong>
+        <div style="padding-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; gap:12px; align-items:center;">
+            <button onclick="navigateTo('home-screen')" style="background:none; border:none; color:white; font-size:20px;">←</button>
+            <span style="font-weight: 700; font-size: 14px; opacity: 0.8;">SALA GLOBAL</span>
         </div>
         <div id="chat-msgs"></div>
         <div class="input-area">
-            <label for="chatMedia" style="font-size:24px; color:var(--primary); cursor:pointer;">📎</label>
+            <label for="chatMedia" style="font-size:20px; opacity: 0.6; cursor:pointer;">📎</label>
             <input type="file" id="chatMedia" hidden accept="image/*">
-            <input type="text" id="msgInput" placeholder="Mensagem criptografada...">
-            <button id="btnEnviar" style="background:var(--primary); width:48px; height:48px; border-radius:50%; border:none; color:white; cursor:pointer;">➤</button>
+            <input type="text" id="msgInput" placeholder="Mensagem...">
+            <button id="btnEnviar" style="background:var(--primary); width:40px; height:40px; border-radius:50%; border:none; color:white;">➤</button>
         </div>
     </div>
 
@@ -109,7 +146,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, query, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBQ1q_RohLcImzWUA-5_An5XbfNkJ9G530",
@@ -127,6 +164,77 @@
     localStorage.setItem('elite_id', myId);
     let myXP = parseInt(localStorage.getItem('elite_xp')) || 0;
 
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const label = document.getElementById('theme-label');
+        label.innerText = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    let scale = 1;
+    const overlay = document.getElementById('fs-overlay');
+    const imgCont = document.getElementById('fs-img-container');
+    const fsImg = document.getElementById('fs-img');
+
+    window.viewImg = (src) => {
+        fsImg.src = src;
+        overlay.style.display = 'flex';
+        scale = 1; 
+        imgCont.style.transform = `scale(${scale})`;
+    };
+    
+    window.closeFS = () => { overlay.style.display = 'none'; };
+
+    const compressImg = (file, quality = 0.6) => {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width, h = img.height;
+                    const max = 1000;
+                    if (w > h && w > max) { h *= max/w; w = max; }
+                    else if (h > max) { w *= max/h; h = max; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                }
+            }
+        });
+    };
+
+    const cv = document.getElementById('starCanvas');
+    const cx = cv.getContext('2d');
+    let st = [];
+
+    function initParticles() {
+        cv.width = window.innerWidth;
+        cv.height = window.innerHeight;
+        st = [];
+        for(let i=0; i<150; i++) {
+            st.push({ x: Math.random() * cv.width, y: Math.random() * cv.height, z: Math.random() * cv.width, s: Math.random() * 2 });
+        }
+    }
+
+    function anim() {
+        cx.clearRect(0,0,cv.width,cv.height);
+        cx.fillStyle = getComputedStyle(document.body).getPropertyValue('--primary');
+        st.forEach(s => {
+            let x = (s.x - cv.width/2) * (cv.width/s.z) + cv.width/2;
+            let y = (s.y - cv.height/2) * (cv.width/s.z) + cv.height/2;
+            let rad = s.s * (cv.width/s.z) * 0.4;
+            cx.globalAlpha = Math.min(1, (cv.width - s.z) / cv.width);
+            cx.beginPath(); cx.arc(x, y, rad, 0, Math.PI*2); cx.fill();
+            s.z -= 1.2;
+            if(s.z <= 0) s.z = cv.width;
+        });
+        requestAnimationFrame(anim);
+    }
+
     window.navigateTo = (id) => {
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('screen-active'));
         document.getElementById(id).classList.add('screen-active');
@@ -137,58 +245,62 @@
     const updateRank = () => {
         const level = Math.floor(myXP / 100) + 1;
         const prog = myXP % 100;
-        document.getElementById('rank-name').innerText = level > 5 ? "AGENTE ELITE" : "RECRUTA NÍVEL " + level;
+        document.getElementById('rank-name').innerText = "NÍVEL " + level;
         document.getElementById('xp-val').innerText = prog + "/100 XP";
         document.getElementById('xp-fill').style.width = prog + "%";
         localStorage.setItem('elite_xp', myXP);
     };
 
-    document.getElementById('pfpInput').onchange = (e) => {
-        const r = new FileReader(); r.onload = (ev) => { document.getElementById('profImg').src = ev.target.result; localStorage.setItem('elite_pfp', ev.target.result); };
-        r.readAsDataURL(e.target.files[0]);
-    };
-    document.getElementById('bgInput').onchange = (e) => {
-        const r = new FileReader(); r.onload = (ev) => { document.getElementById('bg-custom').src = ev.target.result; localStorage.setItem('elite_bg', ev.target.result); };
-        r.readAsDataURL(e.target.files[0]);
+    // LÓGICA DE TEMAS ATUALIZADA
+    window.changeTheme = () => {
+        const themes = ['default', 'matrix', 'cyber', 'gold', 'amethyst', 'blood', 'ghost'];
+        let current = document.body.dataset.theme || 'default';
+        let next = themes[(themes.indexOf(current) + 1) % themes.length];
+        document.body.dataset.theme = next;
+        const name = getComputedStyle(document.body).getPropertyValue('--theme-name').replace(/"/g, '');
+        showToast("TEMA: " + name);
     };
 
-    window.saveProfile = () => { localStorage.setItem('elite_nome', document.getElementById('nameInput').value); alert("Sincronizado!"); };
+    document.getElementById('pfpInput').onchange = async (e) => {
+        const res = await compressImg(e.target.files[0], 0.5);
+        document.getElementById('profImg').src = res; 
+        localStorage.setItem('elite_pfp', res);
+    };
+    document.getElementById('bgInput').onchange = async (e) => {
+        const res = await compressImg(e.target.files[0], 0.4);
+        document.getElementById('bg-custom').src = res; 
+        localStorage.setItem('elite_bg', res);
+    };
+
+    window.saveProfile = () => { 
+        const novoNome = document.getElementById('nameInput').value;
+        localStorage.setItem('elite_nome', novoNome); 
+        showToast("SISTEMA ATUALIZADO"); 
+    };
 
     const enviar = async (txt = "", img = null) => {
         if(!txt && !img) return;
         const agora = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
         try {
             await addDoc(collection(db, "mensagens"), {
-                uid: myId, 
-                texto: txt, 
-                media: img,
+                uid: myId, texto: txt, media: img,
                 usuario: localStorage.getItem('elite_nome') || "Agente",
                 pfp: localStorage.getItem('elite_pfp') || "",
-                createdAt: serverTimestamp(),
-                hora: agora
+                createdAt: serverTimestamp(), hora: agora
             });
-            myXP += 20; updateRank();
-        } catch (e) { alert("Erro ao enviar: " + e.message); }
+            myXP += 5; updateRank();
+        } catch (e) { console.error(e); }
     };
 
     document.getElementById('btnEnviar').onclick = () => { const i = document.getElementById('msgInput'); if(i.value.trim()){ enviar(i.value); i.value = ""; } };
-    document.getElementById('chatMedia').onchange = (e) => { const r = new FileReader(); r.onload = (ev) => enviar("", ev.target.result); r.readAsDataURL(e.target.files[0]); };
+    document.getElementById('chatMedia').onchange = async (e) => { const res = await compressImg(e.target.files[0], 0.6); enviar("", res); };
 
-    // ESCUTA EM TEMPO REAL COM ORDENAÇÃO MANUAL (Para evitar erro de índice)
-    onSnapshot(collection(db, "mensagens"), (snap) => {
+    const q = query(collection(db, "mensagens"), orderBy("createdAt", "desc"), limit(50));
+    onSnapshot(q, (snap) => {
         const area = document.getElementById('chat-msgs');
         let lista = [];
-        
-        snap.forEach(d => {
-            lista.push({id: d.id, ...d.data()});
-        });
-
-        // Ordena por tempo de criação
-        lista.sort((a, b) => {
-            const timeA = a.createdAt?.seconds || 0;
-            const timeB = b.createdAt?.seconds || 0;
-            return timeA - timeB;
-        });
+        snap.forEach(d => { lista.push({id: d.id, ...d.data()}); });
+        lista.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
 
         area.innerHTML = "";
         lista.forEach(m => {
@@ -197,28 +309,17 @@
             div.innerHTML = `
                 <img class="chat-avatar" src="${m.pfp || 'https://via.placeholder.com/150'}">
                 <div class="msg-content">
-                    <small style="color:var(--accent); font-weight:900; font-size:10px;">${m.usuario}</small><br>
-                    ${m.media ? `<img src="${m.media}" style="width:100%; border-radius:15px; margin-top:5px;" onclick="window.viewImg('${m.media}')">` : m.texto}
+                    <small style="color:var(--primary); font-weight:700; font-size:10px;">${m.usuario}</small><br>
+                    ${m.media ? `<img src="${m.media}" style="width:100%; border-radius:12px; margin-top:5px; cursor:pointer;" onclick="window.viewImg('${m.media}')">` : m.texto}
                     <div class="msg-time">${m.hora || '--:--'}</div>
                 </div>`;
             area.appendChild(div);
         });
         area.scrollTop = area.scrollHeight;
-    }, (error) => {
-        alert("Erro na conexão: " + error.message);
     });
 
-    window.viewImg = (s) => { document.getElementById('fs-img').src = s; document.getElementById('fs-overlay').style.display = 'flex'; };
-    window.changeTheme = () => {
-        const t = ['default', 'matrix', 'cyber'];
-        document.body.dataset.theme = t[(t.indexOf(document.body.dataset.theme || 'default')+1)%3];
-    };
-
-    const cv = document.getElementById('starCanvas'); const cx = cv.getContext('2d'); let st = [];
-    function init() { cv.width = window.innerWidth; cv.height = window.innerHeight; st = []; for(let i=0; i<80; i++) st.push({x:Math.random()*cv.width, y:Math.random()*cv.height, z:Math.random()*cv.width, s:Math.random()*1.5}); }
-    function anim() { cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle="#fff"; st.forEach(s => { let x = (s.x - cv.width/2) * (cv.width/s.z) + cv.width/2; let y = (s.y - cv.height/2) * (cv.width/s.z) + cv.height/2; let rad = s.s * (cv.width/s.z); cx.beginPath(); cx.arc(x, y, rad, 0, Math.PI*2); cx.fill(); s.z -= 0.8; if(s.z<=0) s.z=cv.width; }); requestAnimationFrame(anim); }
-    
-    init(); anim(); updateRank();
+    window.addEventListener('resize', initParticles);
+    initParticles(); anim(); updateRank();
     if(localStorage.getItem('elite_pfp')) document.getElementById('profImg').src = localStorage.getItem('elite_pfp');
     if(localStorage.getItem('elite_bg')) document.getElementById('bg-custom').src = localStorage.getItem('elite_bg');
     document.getElementById('nameInput').value = localStorage.getItem('elite_nome') || "";
